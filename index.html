@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="Spectral Tracing: a training-free sampler that grows the latent resolution with each sample's spectral frontier.">
+  <meta name="keywords" content="diffusion, progressive resolution, spectral frontier, efficient generation, FLUX.2, Wan2.2">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spectral Tracing</title>
+  <link rel="icon" type="image/svg+xml" href="./static/images/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./static/images/favicon-32.png">
+  <link rel="apple-touch-icon" href="./static/images/apple-touch-icon.png">
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="stylesheet" href="./static/css/site.css?v=20261204q">
+
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script defer src="./static/js/samples.js?v=20261201b"></script>
+  <script defer src="./static/js/picks.js?v=20261201b"></script>
+  <script defer src="./static/js/video_samples.js?v=20261201b"></script>
+  <script defer src="./static/js/index.js?v=20261204a"></script>
+  <script defer src="./static/viz/viz_data.js?v=20261204e"></script>
+  <script defer src="./static/js/spectro_viz.js?v=20261204d"></script>
+  <script defer src="./static/viz/viz_w1.js?v=20261204a"></script>
+  <script defer src="./static/js/spectro_w1.js?v=20261204f"></script>
+  <script defer src="./static/viz/method_climber.js?v=20261204a"></script>
+  <script defer src="./static/js/method_trace.js?v=20261204f"></script>
+</head>
+<body>
+
+<nav class="top-nav">
+  <a href="#top">Home</a>
+  <a href="#abstract">Abstract</a>
+  <a href="#method">Method</a>
+  <a href="#image-results">Image Results</a>
+  <a href="#video-results">Video Results</a>
+  <a href="#compose">Other Accelerators</a>
+  <a href="#BibTeX">BibTeX</a>
+</nav>
+
+<section class="hero" id="top">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">Spectral Tracing for Fast Diffusion</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="https://austin-chi.github.io/">Ting-Hsun Chi</a><sup>*</sup>,</span>
+            <span class="author-block"><a href="https://bchao1.github.io/">Brian Chao</a><sup>*</sup>,</span>
+            <span class="author-block"><a href="https://lioryariv.github.io/">Lior Yariv</a>,</span>
+            <span class="author-block"><a href="https://howardxiao.ca/">Howard Xiao</a>,</span>
+            <span class="author-block"><a href="https://web.stanford.edu/~gordonwz/">Gordon Wetzstein</a></span>
+          </div>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">Stanford University</span>
+          </div>
+          <div class="is-size-6 publication-authors">
+            <span class="author-block"><sup>*</sup>Equal contribution</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i><i class="fas fa-scroll"></i></span><span>arXiv</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a class="button is-normal is-rounded is-dark is-coming-soon" aria-disabled="true">
+                  <span class="icon"><i class="fab fa-github"></i></span><span>Code</span><span class="soon">coming soon</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a class="button is-normal is-rounded is-dark is-coming-soon" aria-disabled="true">
+                  <span class="icon"><i class="fas fa-project-diagram"></i></span><span>ComfyUI</span><span class="soon">coming soon</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a class="button is-normal is-rounded is-dark is-coming-soon" aria-disabled="true">
+                  <span class="icon">🤗</span><span>Demo</span><span class="soon">coming soon</span>
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container page-col">
+    <div class="hero-body has-text-centered" style="padding-top:0;">
+      <div class="slideshow" data-kind="trace">
+        <button class="nav-btn slide-prev" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+        <div style="flex:1;min-width:0;">
+          <video class="slide-video" autoplay muted loop playsinline></video>
+          <div class="slide-dots"></div>
+        </div>
+        <button class="nav-btn slide-next" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <p class="headline is-size-5">
+        <strong>Spectral Tracing</strong> grows the latent with each sample's <em>spectral frontier</em>, the highest
+        frequency that has emerged from noise. On <a href="https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B" target="_blank" rel="noopener">FLUX.2 [klein]</a> at 2048&sup2; it is <strong>4.7&times; faster</strong>
+        than full-resolution sampling with comparable image quality.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="abstract">
+  <div class="container page-col">
+    <div class="columns is-centered has-text-centered">
+      <div class="column">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content">
+          <p>
+            Progressive-resolution samplers speed up diffusion models by denoising early steps at low resolution. They
+            work because diffusion generates images from coarse to fine in frequency, and high frequencies stay hidden in
+            noise until later denoising steps. However, existing samplers hand-pick a small range of stages, such as 1/4,
+            1/2, and full resolution, and determine when to upsample the image based on carefully-tuned hyperparameters
+            or statistics derived from a large dataset that are shared across all samples.
+          </p>
+          <p>
+            Here, we introduce <strong>Spectral Tracing</strong>, a training-free sampler that grows the latent
+            resolution with each sample's <em>spectral frontier</em>, the highest frequency that has emerged from noise.
+            At each step, Spectral Tracing infers the power at the Nyquist frequency of the current latent, the highest
+            frequency that the latent can represent. It infers this power from lower frequencies that are already clean,
+            and grows the latent as soon as this frequency emerges from noise. The number of stages and their sizes are
+            therefore no longer hyperparameters, instead adaptively estimated in an online, per-sample fashion.
+          </p>
+          <p>
+            On FLUX.2 [klein] at 2048&sup2;, Spectral Tracing samples natural images 4.7&times; faster than
+            full-resolution sampling with comparable image quality, and outperforms other training-free acceleration
+            approaches in image quality at the same speed.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="method">
+  <div class="container page-col">
+    <div class="has-text-centered">
+      <h2 class="title is-3">Method</h2>
+    </div>
+
+    <h3 class="title is-4 narrow sub" id="spectrogram">Reading a Spectrogram</h3>
+    <div class="content narrow">
+      <p>Spectral Tracing picks the latent size from the spectrogram of each sample. Read the animation from left to right:</p>
+      <ol class="w1-steps">
+        <li><b>Noisy latent and clean prediction.</b> A diffusion model starts from pure noise and removes part of it at
+          each of its 50 steps. The noisy latent <em>x<sub>t</sub></em> still looks like noise, but the model's clean
+          prediction <em>x&#770;<sub>0</sub></em> already shows the coarse layout.</li>
+        <li><b>2D spectrum.</b> The 2D Fourier spectrum of <em>x<sub>t</sub></em> shows the signal-to-noise ratio (SNR)
+          of each frequency. The ring of radius <em>&omega;</em> holds frequency <em>&omega;</em>: coarse at the center,
+          fine at the edge. Red is image content, white is the noise floor <em>&delta;</em>, and blue is noise.</li>
+        <li><b>Spectrogram.</b> The mean SNR over the ring of radius <em>&omega;</em> is the point at height
+          <em>&omega;</em> of one column, and each step adds one column. The black line is the <em>spectral frontier</em>
+          <em>&omega;</em>*, the highest frequency that has emerged from the noise.</li>
+      </ol>
+      <p>
+        <b>Why a small latent is enough.</b> A latent of side <em>n</em> holds exactly the center crop of the spectrum, up
+        to frequency <em>n</em>/2 (the amber square). Above the frontier, <em>x<sub>t</sub></em> is still noise. So
+        <em>x<sub>t</sub></em> holds only a blurry full-size image, and that is exactly a sharp latent of side
+        2<em>&omega;</em>* (the third image, centered and to scale, like the amber square). Hover over or tap the spectrum to try other sizes.
+      </p>
+    </div>
+    <div class="viz" id="w1">
+      <div class="w1-row">
+        <figure><div class="w1-cap"><span class="w1-n">1</span>noisy latent <i>x<sub>t</sub></i></div><img id="w1-xt" alt="noisy latent x_t, decoded"></figure>
+        <figure><div class="w1-cap">clean prediction <i>x&#770;<sub>0</sub></i></div><img id="w1-x0" alt="the model's clean prediction at this step"></figure>
+        <figure><div class="w1-cap" id="w1-lcap">what <i>x<sub>t</sub></i> holds</div><div class="w1-frame"><canvas id="w1-lat" aria-label="what x_t holds: a sharp latent of side 2 omega*, centered and to scale"></canvas></div></figure>
+        <div class="w1-wrap"><canvas id="w1-canvas" aria-label="The 2D spectrum of x_t and the spectrogram. A ring of radius omega on the spectrum is the point at height omega of one column."></canvas></div>
+      </div>
+      <div class="anim-controls w1-controls">
+        <button type="button" class="anim-play" aria-label="Pause"></button>
+        <input type="range" class="anim-seek" min="0" max="1000" value="0" step="1" aria-label="Animation time">
+        <span class="anim-time"></span>
+      </div>
+      <div class="readout" id="w1-read"></div>
+    </div>
+
+    <h3 class="title is-4 narrow sub">Spectral Tracing</h3>
+    <div class="content narrow" style="margin-top:1rem;">
+      <p>
+        A progressive sampler must decide when to grow the latent and to which resolution. Spectral Tracing answers both
+        with one rule at every denoising step: <em>grow the latent to the estimated spectral frontier</em>.
+      </p>
+    </div>
+
+    <h4 class="title is-5 narrow subsub">Power Estimation</h4>
+    <div class="content narrow">
+      <p>
+        The power at the Nyquist frequency of the latent is still hidden in noise, so we do not measure it directly. We
+        measure the low frequencies that have already emerged above the noise floor and infer the Nyquist power from them.
+      </p>
+    </div>
+
+    <h4 class="title is-5 narrow subsub">Growing to the Estimated Frontier</h4>
+    <div class="content narrow">
+      <p>
+        If the estimated power is above the noise floor, the latent grows to the smallest size whose Nyquist power is still
+        below it. Otherwise, the latent keeps its size. The rule needs no extra model evaluations and no training. Please
+        refer to <a href="#">our paper</a> for the details.
+      </p>
+    </div>
+
+    <div class="viz" id="mt">
+      <div class="mt-row">
+        <figure><div class="w1-cap"><span class="w1-n">1</span><span id="mt-cap">noisy latent <i>x<sub>t</sub></i>, to scale</span></div>
+          <div class="mt-frame"><img id="mt-xt" alt="the noisy latent x_t at its current size, inside the full-resolution frame"></div></figure>
+        <div><canvas id="mt-canvas" aria-label="The rule at each step: the power estimate at the latent edge against the noise floor, and the traced latent size on the spectrogram."></canvas></div>
+      </div>
+      <div class="anim-controls w1-controls">
+        <button type="button" class="anim-play" aria-label="Pause"></button>
+        <input type="range" class="anim-seek" min="0" max="1000" value="0" step="1" aria-label="Animation time">
+        <span class="anim-time"></span>
+      </div>
+      <div class="readout" id="mt-read"></div>
+</div>
+  </div>
+</section>
+
+<section class="section" id="image-results">
+  <div class="container page-col">
+    <div class="has-text-centered">
+      <h2 class="title is-3">Image Generation Results</h2>
+    </div>
+    <div class="content narrow">
+      <p>
+        We compare Spectral Tracing with the training-free acceleration methods <a href="https://arxiv.org/abs/2411.19108" target="_blank" rel="noopener">TeaCache</a>, <a href="https://arxiv.org/abs/2503.18940" target="_blank" rel="noopener">Bottleneck Sampling</a>, <a href="https://arxiv.org/abs/2507.08422" target="_blank" rel="noopener">RALU</a>, and <a href="https://arxiv.org/abs/2605.18736" target="_blank" rel="noopener">SPEED</a> on <a href="https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B" target="_blank" rel="noopener">FLUX.2 [klein] 9B</a>.
+        Each baseline is time-matched: its setting gives the same mean wall time as Spectral Tracing. At 2048&sup2;, the
+        native resolution, Spectral Tracing is <strong>4.73&times;</strong> faster than full-resolution sampling on
+        average, with comparable image quality. The speedup depends on the content of each image, from
+        <strong>3.94&times;</strong> on high-detail images to <strong>5.45&times;</strong> on low-detail images. At
+        4096&sup2;, twice the native resolution per side, Spectral Tracing extrapolates beyond the native resolution and is
+        <strong>4.9 to 8.2&times;</strong> faster.
+      </p>
+    </div>
+
+    <div class="content narrow">
+      <p>
+        At the same speed, TeaCache, Bottleneck Sampling, and RALU lose much image quality, and SPEED is on par with
+        Spectral Tracing. The top two rows are at 2048&sup2; and the bottom two rows at 4096&sup2;, where Spectral Tracing
+        gains even more speed. At each resolution, the low-detail image (upper row) gets more speedup than the high-detail
+        image (lower row).
+      </p>
+    </div>
+    <div class="qual qual-baselines">
+      <div></div><div class="qual-col">Full res</div><div class="qual-col">TeaCache</div><div class="qual-col">Bottleneck</div><div class="qual-col">RALU</div><div class="qual-col">SPEED (<i>S</i>&thinsp;=&thinsp;2)</div><div class="qual-col"><b>Ours</b></div>
+      <div class="qual-row" style="grid-row: span 2"><span>2K (2048&sup2;)</span></div>
+      <div class="qual-cell"><img src="./static/images/qual/baselines/2k0_0_t.jpg" alt="full resolution, 2K (2048²)" loading="lazy"></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k0_1_t.jpg" alt="TeaCache, 2K (2048²)" loading="lazy"><span class="spd">4.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k0_2_t.jpg" alt="Bottleneck Sampling, 2K (2048²)" loading="lazy"><span class="spd">4.9&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k0_3_t.jpg" alt="RALU, 2K (2048²)" loading="lazy"><span class="spd">4.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k0_4_t.jpg" alt="SPEED (S=2), 2K (2048²)" loading="lazy"><span class="spd">4.1&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k0_5_t.jpg" alt="Spectral Tracing, 2K (2048²)" loading="lazy"><span class="spd">5.5&times;</span></div>
+      <div class="qual-cell"><img src="./static/images/qual/baselines/2k1_0_t.jpg" alt="full resolution, 2K (2048²)" loading="lazy"></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k1_1_t.jpg" alt="TeaCache, 2K (2048²)" loading="lazy"><span class="spd">4.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k1_2_t.jpg" alt="Bottleneck Sampling, 2K (2048²)" loading="lazy"><span class="spd">4.9&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k1_3_t.jpg" alt="RALU, 2K (2048²)" loading="lazy"><span class="spd">4.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k1_4_t.jpg" alt="SPEED (S=2), 2K (2048²)" loading="lazy"><span class="spd">4.1&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/2k1_5_t.jpg" alt="Spectral Tracing, 2K (2048²)" loading="lazy"><span class="spd">3.9&times;</span></div>
+      <div class="qual-spacer"></div>
+      <div class="qual-row" style="grid-row: span 2"><span>4K (4096&sup2;)</span></div>
+      <div class="qual-cell"><img src="./static/images/qual/baselines/4k0_0_t.jpg" alt="full resolution, 4K (4096²)" loading="lazy"></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k0_1_t.jpg" alt="TeaCache, 4K (4096²)" loading="lazy"><span class="spd">6.9&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k0_2_t.jpg" alt="Bottleneck Sampling, 4K (4096²)" loading="lazy"><span class="spd">6.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k0_3_t.jpg" alt="RALU, 4K (4096²)" loading="lazy"><span class="spd">6.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k0_4_t.jpg" alt="SPEED (S=2), 4K (4096²)" loading="lazy"><span class="spd">6.3&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k0_5_t.jpg" alt="Spectral Tracing, 4K (4096²)" loading="lazy"><span class="spd">7.8&times;</span></div>
+      <div class="qual-cell"><img src="./static/images/qual/baselines/4k1_0_t.jpg" alt="full resolution, 4K (4096²)" loading="lazy"></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k1_1_t.jpg" alt="TeaCache, 4K (4096²)" loading="lazy"><span class="spd">6.9&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k1_2_t.jpg" alt="Bottleneck Sampling, 4K (4096²)" loading="lazy"><span class="spd">6.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k1_3_t.jpg" alt="RALU, 4K (4096²)" loading="lazy"><span class="spd">6.8&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k1_4_t.jpg" alt="SPEED (S=2), 4K (4096²)" loading="lazy"><span class="spd">6.3&times;</span></div><div class="qual-cell"><img src="./static/images/qual/baselines/4k1_5_t.jpg" alt="Spectral Tracing, 4K (4096²)" loading="lazy"><span class="spd">6.7&times;</span></div>
+    </div>
+
+    <details class="table-toggle">
+      <summary>Show the quantitative comparison (2048&sup2;, all metrics)</summary>
+    <div class="results-table-wrap">
+      <table class="table results-table is-narrow">
+        <thead>
+          <tr><th>Method</th><th><a href="https://arxiv.org/abs/2304.05977" target="_blank" rel="noopener">ImageReward</a>&uarr;</th><th><a href="https://arxiv.org/abs/2306.09341" target="_blank" rel="noopener">HPSv2.1</a>&uarr;</th><th><a href="https://arxiv.org/abs/2210.08402" target="_blank" rel="noopener">Aesthetic</a>&uarr;</th><th><a href="https://arxiv.org/abs/2207.12396" target="_blank" rel="noopener">CLIP-IQA</a>&uarr;</th><th><a href="https://arxiv.org/abs/2207.12396" target="_blank" rel="noopener">CLIP-IQA+</a>&uarr;</th><th><a href="https://arxiv.org/abs/2308.03060" target="_blank" rel="noopener">TOPIQ</a>&uarr;</th><th><a href="https://doi.org/10.1109/LSP.2012.2227726" target="_blank" rel="noopener">NIQE</a>&darr;</th><th>Speedup&uarr;</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Full resolution</td><td>0.88</td><td>27.19</td><td>5.44</td><td>0.60</td><td>0.63</td><td>0.49</td><td>4.61</td><td>1.00&times;</td></tr>
+          <tr class="group-start"><td>SPEED (S=2), default</td><td class="second">0.90</td><td class="second">27.46</td><td>5.47</td><td>0.64</td><td class="second">0.65</td><td>0.54</td><td>4.54</td><td>2.45&times;</td></tr>
+          <tr><td>SPEED (S=3), default</td><td>0.89</td><td>27.40</td><td>5.49</td><td class="second">0.65</td><td>0.67</td><td class="second">0.56</td><td>4.13</td><td>2.88&times;</td></tr>
+          <tr class="group-start"><td>SPEED (S=2), time-matched</td><td>0.88</td><td>27.29</td><td>5.44</td><td>0.64</td><td class="second">0.65</td><td>0.55</td><td>4.21</td><td>4.10&times;</td></tr>
+          <tr><td>SPEED (S=3), time-matched</td><td class="second">0.90</td><td>27.37</td><td class="second">5.48</td><td>0.66</td><td>0.67</td><td>0.58</td><td class="best">3.97</td><td>4.79&times;</td></tr>
+          <tr><td>TeaCache, time-matched</td><td>0.79</td><td>26.11</td><td>5.38</td><td>0.58</td><td>0.60</td><td>0.47</td><td>4.77</td><td>4.77&times;</td></tr>
+          <tr><td>Bottleneck Sampling, time-matched</td><td>0.61</td><td>25.14</td><td>5.42</td><td>0.56</td><td>0.55</td><td>0.44</td><td>6.35</td><td>4.85&times;</td></tr>
+          <tr><td>RALU, time-matched</td><td>0.58</td><td>25.19</td><td>5.40</td><td>0.58</td><td>0.60</td><td>0.50</td><td>4.77</td><td>4.74&times;</td></tr>
+          <tr class="ours group-start"><td>Spectral Tracing (ours)</td><td class="best">0.91</td><td class="best">27.49</td><td class="best">5.49</td><td class="best">0.66</td><td class="best">0.67</td><td class="best">0.58</td><td class="second">3.98</td><td>4.73&times;</td></tr>
+        </tbody>
+      </table>
+    </div>
+      <p class="figure-caption is-size-7">
+        FLUX.2 [klein] 9B at 2048&sup2;, averaged over the test prompts. SPEED is shown at its default setting and
+        time-matched, for two and three stages (S); the other baselines are time-matched. HPSv2.1 &times;100. Speedup is the
+        wall-clock speedup over full resolution. Green bold: best, underline: second best among accelerated methods.
+      </p>
+    </details>
+
+    <h3 class="title is-4 narrow sub" id="compute-content">Compute Follows the Content</h3>
+    <div class="content narrow">
+      <p>
+        At each denoising step, some frequencies of the latent already carry image content (red below) and the rest are
+        still noise (blue). A latent of side <i>n</i> holds frequencies up to <i>n</i>/2, and one step on it costs compute
+        in proportion to its token count. So we space the frequency axis by step compute: the area under a curve is the
+        total compute. Here every baseline runs at its default setting over the same 50 steps. Full-resolution sampling,
+        SPEED, Bottleneck Sampling, and RALU spend much of this area on noise, so they are slower than Spectral Tracing.
+        Spectral Tracing grows the latent only when new frequencies emerge, so it follows each image's own spectrogram:
+        low-detail images grow late and finish fastest.
+      </p>
+    </div>
+    <div class="viz" id="w2">
+      <div class="thumbs" id="w2-thumbs"></div>
+      <div class="detail-axis"><span>&larr; less detail</span><span>more detail &rarr;</span></div>
+      <div class="w2-main">
+        <div>
+          <div class="chips" id="w2-chips"></div>
+          <div class="w2-left">
+            <div><img id="w2-img" alt="selected example image, generated with Spectral Tracing"><details class="prompt-toggle"><summary>Prompt</summary><div class="prompt" id="w2-prompt"></div></details></div>
+            <div><canvas id="w2-spec"></canvas></div>
+          </div>
+        </div>
+        <div>
+          <div class="side-title">Estimated compute on this image (% of full res)</div>
+          <canvas id="w2-bars"></canvas>
+          <div class="side-title" style="margin-top:0.6rem;">Measured speedup over full res vs. detail</div>
+          <canvas id="w2-scatter"></canvas>
+        </div>
+      </div>
+      <div class="readout" id="w2-read" style="margin-top:0.6rem;"></div>
+      <div class="hint" id="w2-count"></div>
+      <div class="hint">Click a thumbnail or a ring to pick an image. Click a method to compare it with ours (black). The gray
+        hatched area is the compute that a method with the same 50 steps spends above ours.</div>
+    </div>
+  </div>
+</section>
+
+<section id="video-results" class="section">
+  <div class="container page-col">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full-width">
+        <h2 class="title is-3">Video Generation Results</h2>
+        <div class="content is-size-6 narrow">
+          <p>
+            Spectral Tracing grows only the spatial size of the latent and keeps the number of frames fixed. At about
+            720p, it is <strong>1.46&times;</strong> faster than full resolution on the bidirectional <a href="https://github.com/Wan-Video/Wan2.2" target="_blank" rel="noopener">Wan2.2-TI2V-5B</a> and
+            <strong>1.42&times;</strong> faster on the autoregressive, step-distilled <a href="https://arxiv.org/abs/2506.08009" target="_blank" rel="noopener">Self-Forcing</a>, with comparable video
+            quality. At 2&times; the native resolution of Wan2.2, it is 1.90&times; faster. The video speedups are smaller
+            than the image speedups, because video models compose poorly far below their training resolution. The latent
+            therefore grows only 1.5&times; per side, against 4&times; for images. Both videos of a slide use the same
+            prompt and initial noise, shown at native resolution.
+          </p>
+        </div>
+
+        <h3 class="title is-4 narrow sub has-text-left">Bidirectional Model (<a href="https://github.com/Wan-Video/Wan2.2" target="_blank" rel="noopener">Wan2.2-TI2V-5B</a>)</h3>
+        <div class="pair-slideshow" data-section="bidirectional">
+          <button class="nav-btn pair-prev" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+          <div style="flex:1;min-width:0;">
+            <p class="pair-label is-size-5 has-text-centered"></p>
+            <p class="pair-note has-text-centered is-size-6"></p>
+            <div class="columns is-mobile is-gapless" style="margin-bottom:0.5rem;">
+              <div class="column has-text-centered"><p class="is-size-5">Full resolution</p></div>
+              <div class="column has-text-centered"><p class="is-size-5"><strong>Spectral Tracing (ours)</strong></p></div>
+            </div>
+            <div class="pair-videos">
+              <div class="pair-slot">
+                <video class="pair-video" data-arm="fullres" muted loop playsinline preload="auto"></video>
+                <div class="video-placeholder">Video coming soon</div>
+              </div>
+              <div class="pair-slot">
+                <video class="pair-video" data-arm="ours" muted loop playsinline preload="auto"></video>
+                <div class="video-placeholder">Video coming soon</div>
+              </div>
+            </div>
+            <details class="prompt-toggle has-text-centered"><summary>Prompt</summary><p class="pair-prompt slide-prompt is-size-6"></p></details>
+            <p class="pair-meta slide-meta has-text-centered is-size-7"></p>
+            <div class="slide-dots pair-dots"></div>
+          </div>
+          <button class="nav-btn pair-next" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <h3 class="title is-4 narrow sub has-text-left">Autoregressive Model (<a href="https://arxiv.org/abs/2506.08009" target="_blank" rel="noopener">Self-Forcing</a>)</h3>
+        <div class="pair-slideshow" data-section="autoregressive">
+          <button class="nav-btn pair-prev" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+          <div style="flex:1;min-width:0;">
+            <p class="pair-label is-size-5 has-text-centered"></p>
+            <p class="pair-note has-text-centered is-size-6"></p>
+            <div class="columns is-mobile is-gapless" style="margin-bottom:0.5rem;">
+              <div class="column has-text-centered"><p class="is-size-5">Full resolution</p></div>
+              <div class="column has-text-centered"><p class="is-size-5"><strong>Spectral Tracing (ours)</strong></p></div>
+            </div>
+            <div class="pair-videos">
+              <div class="pair-slot">
+                <video class="pair-video" data-arm="fullres" muted loop playsinline preload="auto"></video>
+                <div class="video-placeholder">Video coming soon</div>
+              </div>
+              <div class="pair-slot">
+                <video class="pair-video" data-arm="ours" muted loop playsinline preload="auto"></video>
+                <div class="video-placeholder">Video coming soon</div>
+              </div>
+            </div>
+            <details class="prompt-toggle has-text-centered"><summary>Prompt</summary><p class="pair-prompt slide-prompt is-size-6"></p></details>
+            <p class="pair-meta slide-meta has-text-centered is-size-7"></p>
+            <div class="slide-dots pair-dots"></div>
+          </div>
+          <button class="nav-btn pair-next" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+        </div>
+
+        <p class="figure-caption is-size-7 video-note">Full video metrics are in the paper.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="compose">
+  <div class="container page-col">
+    <div class="has-text-centered">
+      <h2 class="title is-3">Complementary to Other Acceleration Approaches</h2>
+    </div>
+    <div class="content narrow">
+      <p>
+        Spectral Tracing lowers the cost of each step. Other diffusion acceleration approaches work on other axes: step
+        distillation reduces the number of steps, feature caching reuses features across steps, and sparse attention skips
+        blocks of the attention map. These axes are complementary, so we apply Spectral Tracing on top of each method at
+        2048&sup2; without changing it. With comparable image quality, each combination is faster than the method alone:
+        <strong>2.5&times;</strong> for the 4-step distilled <a href="https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B" target="_blank" rel="noopener">FLUX.2 [klein] 9B</a>, <strong>2.8&times;</strong> for <a href="https://arxiv.org/abs/2411.19108" target="_blank" rel="noopener">TeaCache</a>,
+        and <strong>4.0&times;</strong> for <a href="https://arxiv.org/abs/2502.18137" target="_blank" rel="noopener">SpargeAttn</a>.
+      </p>
+    </div>
+    <div class="qual qual-compose">
+      <div class="qual-col">Distilled</div><div class="qual-col">TeaCache</div><div class="qual-col">SpargeAttn</div>
+      <div class="qual-cell"><img src="./static/images/qual/compose/alone_0_t.jpg" alt="Distilled alone" loading="lazy"><span class="spd">22&times;</span></div><div class="qual-cell"><img src="./static/images/qual/compose/alone_1_t.jpg" alt="TeaCache alone" loading="lazy"><span class="spd">2.1&times;</span></div><div class="qual-cell"><img src="./static/images/qual/compose/alone_2_t.jpg" alt="SpargeAttn alone" loading="lazy"><span class="spd">1.4&times;</span></div>
+      <div class="qual-col"><b>Distilled + Ours</b></div><div class="qual-col"><b>TeaCache + Ours</b></div><div class="qual-col"><b>SpargeAttn + Ours</b></div>
+      <div class="qual-cell"><img src="./static/images/qual/compose/ours_0_t.jpg" alt="Distilled with Spectral Tracing" loading="lazy"><span class="spd">56&times;</span><span class="spd extra">ours 2.5&times;</span></div><div class="qual-cell"><img src="./static/images/qual/compose/ours_1_t.jpg" alt="TeaCache with Spectral Tracing" loading="lazy"><span class="spd">5.6&times;</span><span class="spd extra">ours 2.7&times;</span></div><div class="qual-cell"><img src="./static/images/qual/compose/ours_2_t.jpg" alt="SpargeAttn with Spectral Tracing" loading="lazy"><span class="spd">5.6&times;</span><span class="spd extra">ours 4.1&times;</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container page-col content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{spectraltracing2026,
+  title   = {Spectral Tracing for Fast Diffusion},
+  author  = {Chi, Ting-Hsun and Chao, Brian and Yariv, Lior and Xiao, Howard and Wetzstein, Gordon},
+  journal = {arXiv preprint arXiv:TODO},
+  year    = {2026}
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p>
+            This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>. It borrows the source code of the
+            <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> project page.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
