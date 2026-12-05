@@ -1,7 +1,6 @@
 video {
   border-radius: 20px;
 }
-
 #slider-value {
   font-size: 1rem;
   font-weight: bold;
@@ -10,11 +9,10 @@ video {
   position: relative;
   width: 100%;
   max-width: 100%;
-  height: 50vh; /* Adjust as needed */
+  height: 50vh; 
   overflow: hidden;
   border-radius: 20px;
 }
-
 .teaser-video-wrapper {
   position: absolute;
   top: 0;
@@ -22,11 +20,9 @@ video {
   width: 100%;
   height: 100%;
 }
-
 #teaser-video2-wrapper {
-  clip-path: inset(0 50% 0 0); /* Initial split at 50% */
+  clip-path: inset(0 50% 0 0); 
 }
-
 .teaser-video-wrapper video {
   position: absolute;
   top: 50%;
@@ -35,7 +31,6 @@ video {
   min-width: 100%;
   min-height: 100%;
 }
-
 .teaser-slider {
   position: absolute;
   top: 0;
@@ -45,10 +40,8 @@ video {
   background-color: white;
   transform: translateX(-50%);
   z-index: 10;
-  pointer-events: none; /* Disable interactions */
+  pointer-events: none; 
 }
-
-/* Labels */
 .teaser-label {
   position: absolute;
   font-size: 2rem;
@@ -56,42 +49,30 @@ video {
   background-color: rgba(0, 0, 0, 0.7);
   padding: 5px 10px;
   border-radius: 5px;
-  transition: opacity 0.3s ease; /* Smooth fade effect */
-  pointer-events: none; /* Prevent mouse interaction */
+  transition: opacity 0.3s ease; 
+  pointer-events: none; 
 }
-
-/* Label Positions */
 .teaser-label-top {
   top: 10px;
-  left: 10px; /* Top-left position */
-  overflow: hidden;  /* Ensures text is clipped when width changes */
-  white-space: nowrap; /* Prevents the text from wrapping onto the next line */
+  left: 10px; 
+  overflow: hidden;  
+  white-space: nowrap; 
 }
-
 .teaser-label-bottom {
   bottom: 10px;
-  right: 10px; /* Bottom-right position */
-  overflow: hidden;  /* Ensures text is clipped when width changes */
-  white-space: nowrap; /* Prevents the text from wrapping onto the next line */
+  right: 10px; 
+  overflow: hidden;  
+  white-space: nowrap; 
 }
-
-
-
-/* Labels visible by default */
 .teaser-label {
   opacity: 1;
 }
-
-
-
 .button {
-  white-space: normal; /* allow multiline text */
-  height: auto; /* adjust height to fit content */
-  padding: 0.5rem 1rem; /* adjust padding to maintain spacing */
-  border-width: 1px; /* adjust border width */
+  white-space: normal; 
+  height: auto; 
+  padding: 0.5rem 1rem; 
+  border-width: 1px; 
 }
-
-
 .button.is-active {
   background-color: #3273dc;
   color: #fff;
@@ -99,7 +80,6 @@ video {
   outline: none !important;
   box-shadow: none !important;
 }
-
 .button.is-active-teaser {
   background-color: rgba(0, 0, 0, 0.7);
   color: #fff;
@@ -107,50 +87,36 @@ video {
   outline: none !important;
   box-shadow: none !important;
 }
-
 .button:focus, .button:active {
   outline: none !important;
   box-shadow: none !important;
 }
-
 body {
   font-family: 'Noto Sans', sans-serif;
 }
-
-
 .footer .icon-link {
     font-size: 25px;
     color: #000;
 }
-
 .link-block a {
     margin-top: 5px;
     margin-bottom: 5px;
 }
-
 .dnerf {
   font-variant: small-caps;
 }
-
-
 .teaser .hero-body {
   padding-top: 0;
   padding-bottom: 3rem;
 }
-
 .teaser {
   font-family: 'Google Sans', sans-serif;
 }
-
-
 .publication-title {
 }
-
 .publication-banner {
   max-height: parent;
-
 }
-
 .publication-banner video {
   position: relative;
   left: auto;
@@ -158,63 +124,48 @@ body {
   transform: none;
   object-fit: fit;
 }
-
 .publication-header .hero-body {
 }
-
 .publication-title {
     font-family: 'Google Sans', sans-serif;
 }
-
 .publication-authors {
     font-family: 'Google Sans', sans-serif;
 }
-
 .publication-venue {
     color: #555;
     width: fit-content;
     font-weight: bold;
 }
-
 .publication-awards {
     color: #ff3860;
     width: fit-content;
     font-weight: bolder;
 }
-
 .publication-authors {
 }
-
 .publication-authors a {
    color: hsl(204, 86%, 53%) !important;
 }
-
 .publication-authors a:hover {
     text-decoration: underline;
 }
-
 .author-block {
   display: inline-block;
   margin-left: 1rem;
 }
-
 .publication-banner img {
 }
-
 .publication-authors {
-  /*color: #4286f4;*/
 }
-
 .publication-video {
     position: relative;
     width: 100%;
     height: 0;
     padding-bottom: 56.25%;
-
     overflow: hidden;
     border-radius: 10px !important;
 }
-
 .publication-video iframe {
     position: absolute;
     top: 0;
@@ -222,15 +173,12 @@ body {
     width: 100%;
     height: 100%;
 }
-
 .publication-body img {
 }
-
 .results-carousel {
   overflow: hidden;
   height: auto;
 }
-
 .results-carousel .item {
   margin: 5px;
   overflow: hidden;
@@ -239,47 +187,35 @@ body {
   height: 100%;
   border-radius: 20px;
 }
-
 .results-carousel video {
   margin: 0;
   height: 100%;
 }
-
-
 .interpolation-panel {
   background: #f5f5f5;
   border-radius: 10px;
 }
-
 .interpolation-panel .interpolation-image {
   width: 100%;
   border-radius: 5px;
 }
-
 .interpolation-video-column {
 }
-
 .interpolation-panel .slider {
   margin: 0 !important;
 }
-
 .interpolation-panel .slider {
   margin: 0 !important;
 }
-
 #interpolation-image-wrapper {
   width: 100%;
 }
 #interpolation-image-wrapper img {
   border-radius: 5px;
 }
-
-
 .fullwidth-gray-bg {
   background-color: #f5f5f5;
 }
-
-/* ---- Spectral Tracing supp additions (same look as the inline styles of the foveated supp site) ---- */
 .nav-btn {
   width: 40px;
   height: 40px;
@@ -295,7 +231,6 @@ body {
   flex-shrink: 0;
 }
 .nav-btn:hover { border-color: #b5b5b5; }
-
 .slideshow {
   display: flex;
   align-items: center;
@@ -332,8 +267,6 @@ body {
   cursor: pointer;
 }
 .slide-dots button.is-current { background: #363636; }
-
-/* video baseline pairs: two videos side by side; a grey placeholder until the videos exist */
 .pair-videos {
   display: flex;
   gap: 0.5rem;
@@ -360,8 +293,6 @@ body {
   font-size: 1rem;
 }
 .pair-slot.is-empty .video-placeholder { display: flex; }
-
-/* video carousels (2026-11-18): resolution label, and the note for clips beyond the training resolution */
 .pair-label { font-weight: 600; margin-bottom: 0.25rem; }
 .pair-note {
   display: inline-block;

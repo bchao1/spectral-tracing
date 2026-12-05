@@ -11,8 +11,12 @@
   const btn = root.querySelector(".anim-play"), seek = root.querySelector(".anim-seek"), tlab = root.querySelector(".anim-time");
   const AMBER = "#d98e04", TEAL = "#1b8fa6", BLUE = "#2166ac", ORANGE = "#e8590c", GRAY = "#e6e6e6";
   const FONT = s => `${s}px 'Noto Sans', 'Helvetica Neue', Arial, sans-serif`;
-  const XT = S.map(s => { const im = new Image(); im.src = `static/viz/method_climber/xt_${String(s.i).padStart(2, "0")}.jpg`; return im; });
-  const FINAL = new Image(); FINAL.src = "static/viz/method_climber/final.jpg";
+  const uXT = i => `static/viz/method_climber/xt_${String(S[i].i).padStart(2, "0")}.jpg`, uFINAL = "static/viz/method_climber/final.jpg";
+  let warmed = false;
+  function warm() {
+    if (warmed) return; warmed = true;
+    S.forEach((s, i) => { new Image().src = uXT(i); }); new Image().src = uFINAL;
+  }
 
   const kind = s => (s.n >= NF ? "full" : !("line" in s) ? "early" : s.fire ? "grow" : "keep");
   const firstGrow = S.findIndex(s => s.fire);
@@ -182,9 +186,9 @@
     const st = stateAt(t), s = S[st.k];
     const ii = st.hold ? N : kind(s) === "grow" && st.g >= 0.7 && st.k + 1 < N ? st.k + 1 : st.k;
     if (ii !== shownImg) {
-      if (ii === N) { img.src = FINAL.src; img.style.width = "100%"; cap.innerHTML = `final image, ${NF}²`; }
+      if (ii === N) { img.src = uFINAL; img.style.width = "100%"; cap.innerHTML = `final image, ${NF}²`; }
       else {
-        img.src = XT[ii].src; img.style.width = (S[ii].n / NF * 100) + "%";
+        img.src = uXT(ii); img.style.width = (S[ii].n / NF * 100) + "%";
         cap.innerHTML = `noisy latent <i>x<sub>t</sub></i>, to scale: ${S[ii].n}² of ${NF}²`;
       }
       shownImg = ii;
@@ -218,6 +222,7 @@
   cv.addEventListener("pointercancel", () => { down = false; });
 
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: 0.3 }).observe(cv);
+  new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { ob.disconnect(); warm(); } }, { rootMargin: "800px 0px" }).observe(root);
   window.METHOD_TRACE_SEEK = ms => { playing = false; setIcon(); t = ms; render(); };
   window.METHOD_TRACE_T = T;
   setIcon(); layout(); render(); requestAnimationFrame(tick);

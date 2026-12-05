@@ -15,10 +15,13 @@
   const FONT = s => `${s}px 'Noto Sans', 'Helvetica Neue', Arial, sans-serif`;
 
   const pad2 = k => String(k).padStart(2, "0");
+  const uXT = k => `static/viz/climber/xt_${pad2(k)}.jpg`, uX0 = k => `static/viz/climber/x0_${pad2(k)}.jpg`;
   const XT = [], X0 = [];
-  for (let k = 0; k < N; k++) {
-    XT.push(new Image()); XT[k].src = `static/viz/climber/xt_${pad2(k)}.jpg`;
-    X0.push(new Image()); X0[k].src = `static/viz/climber/x0_${pad2(k)}.jpg`;
+  for (let k = 0; k < N; k++) { XT.push(new Image()); X0.push(new Image()); }
+  let warmed = false;
+  function warm() {
+    if (warmed) return; warmed = true;
+    for (let k = 0; k < N; k++) { if (!XT[k].src) XT[k].src = uXT(k); if (!X0[k].src) X0[k].src = uX0(k); }
   }
   const FR = []; for (let k = 0; k < N; k++) FR.push(frontier(P, k));
 
@@ -187,6 +190,7 @@
   let latKey = "";
   function drawLatent(S) {
     const w = latW(S), side = Math.max(0, Math.min(V.nf, 2 * w)), im = X0[S.k];
+    if (!im.src) im.src = uX0(S.k);
     const cw = latCv.clientWidth, dpr = window.devicePixelRatio || 1, key = `${S.k}|${side}|${cw}|${im.complete}`;
     if (key === latKey || !cw) return;
     latKey = key;
@@ -212,7 +216,7 @@
     const S = stateAt(t);
     const kk = S.phase === "hold" ? -2 : S.k;
     if (kk !== shownK) {
-      elXt.src = kk === -2 ? X0[N - 1].src : XT[S.k].src; elX0.src = X0[S.k].src; shownK = kk;
+      elXt.src = kk === -2 ? uX0(N - 1) : uXT(S.k); elX0.src = uX0(S.k); shownK = kk;
       xcap.innerHTML = kk === -2 ? '<span class="w1-n">1</span>final image' : XCAP;
     }
     const rk = `${S.phase}|${S.k}|${hw}`; if (rk !== readKey) { readout(S); readKey = rk; }
@@ -257,6 +261,7 @@
   cv.addEventListener("pointerleave", () => { if (!down) { hw = null; render(); } });
 
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: 0.3 }).observe(cv);
+  new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { ob.disconnect(); warm(); } }, { rootMargin: "800px 0px" }).observe(root);
   window.W1_SEEK = (ms, w) => { playing = false; setIcon(); t = ms; hw = w || null; render(); };
   setIcon(); layout(); render();
   requestAnimationFrame(frame);

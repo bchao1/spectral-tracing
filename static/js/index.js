@@ -27,9 +27,12 @@ document.addEventListener('DOMContentLoaded', function () {
       idx = (i + samples.length) % samples.length;
       var s = samples[idx];
       var V = '?v=20261201b';
-      video.poster = './static/images/' + kind + '/' + s.id + '.jpg' + V;
-      video.src = './static/videos/' + kind + '/' + s.id + '.mp4' + V;
-      video.load();
+      var src = './static/videos/' + kind + '/' + s.id + '.mp4' + V;
+      if (video.getAttribute('src') !== src) {
+        video.poster = './static/images/' + kind + '/' + s.id + '.jpg' + V;
+        video.src = src;
+        video.load();
+      }
       video.play().catch(function () {});
       if (promptEl) promptEl.textContent = s.prompt;
       var px = s.res === '4k' ? '4096×4096' : '2048×2048';
@@ -127,10 +130,10 @@ document.addEventListener('DOMContentLoaded', function () {
         (tot ? (tot / 1e6).toFixed(0) : '?') + ' MB';
     }
 
-    function load(i) {
+    function load(i, lazy) {
       idx = (i + pairs.length) % pairs.length;
       var s = pairs[idx], my = ++token;
-      keep(idx);
+      if (!lazy) { keep(idx); started = true; }
       videos.forEach(function (v, j) {
         slots[j].classList.remove('is-empty');
         v.pause();
@@ -138,6 +141,16 @@ document.addEventListener('DOMContentLoaded', function () {
         v.style.aspectRatio = s.w + ' / ' + s.h;
         v.poster = './static/images/video_baselines/' + s.setting + '/' + v.dataset.arm + '/' + s.id + '.jpg';
       });
+      if (!lazy) fetchPlay(s, my);
+      labelEl.textContent = s.label;
+      noteEl.textContent = s.note || '';
+      noteEl.style.display = s.note ? '' : 'none';
+      promptEl.textContent = s.prompt || '';
+      metaEl.textContent = (idx + 1) + ' / ' + pairs.length + '  ·  ' + s.w + '×' + s.h + ', ' + s.fps + ' fps' +
+        (s.speedup ? '  ·  Spectral Tracing is ' + Number(s.speedup).toFixed(2) + '× faster than full resolution' : '');
+      dots.forEach(function (d, k) { d.classList.toggle('is-current', k === idx); });
+    }
+    function fetchPlay(s, my) {
       showProgress();
       Promise.all(Array.prototype.map.call(videos, function (v) { return get(urlOf(s, v.dataset.arm)); })).then(function (objs) {
         if (my !== token) return;
@@ -155,13 +168,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(function () {});
         });
       }).catch(function () { if (my === token) loadingEl.textContent = 'Could not load this video.'; });
-      labelEl.textContent = s.label;
-      noteEl.textContent = s.note || '';
-      noteEl.style.display = s.note ? '' : 'none';
-      promptEl.textContent = s.prompt || '';
-      metaEl.textContent = (idx + 1) + ' / ' + pairs.length + '  ·  ' + s.w + '×' + s.h + ', ' + s.fps + ' fps' +
-        (s.speedup ? '  ·  Spectral Tracing is ' + Number(s.speedup).toFixed(2) + '× faster than full resolution' : '');
-      dots.forEach(function (d, k) { d.classList.toggle('is-current', k === idx); });
     }
     videos[0].addEventListener('seeked', function () {
       if (videos[0].currentTime < 0.1) for (var j = 1; j < videos.length; j++) videos[j].currentTime = 0;
@@ -169,7 +175,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     prev.addEventListener('click', function () { load(idx - 1); });
     next.addEventListener('click', function () { load(idx + 1); });
-    load(0);
+    load(0, true);
+    var started = false;
+    function start() { if (!started) { started = true; load(idx); } }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es, ob) {
+        if (es.some(function (e) { return e.isIntersecting; })) { ob.disconnect(); start(); }
+      }, { rootMargin: '600px 0px' }).observe(root);
+    } else start();
   });
 
   document.addEventListener('keydown', function (e) {
