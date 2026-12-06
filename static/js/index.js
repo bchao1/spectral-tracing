@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function load(i) {
       idx = (i + samples.length) % samples.length;
       var s = samples[idx];
-      var V = '?v=20261201b';
+      var V = '?v=20261206a';
       var src = './static/videos/' + kind + '/' + s.id + '.mp4' + V;
       if (video.getAttribute('src') !== src) {
         video.poster = './static/images/' + kind + '/' + s.id + '.jpg' + V;
