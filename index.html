@@ -14,14 +14,14 @@
   <link rel="preload" as="image" href="./static/images/trace/s5-66597.jpg?v=20261206a" fetchpriority="high">
   <link rel="stylesheet" href="./static/css/bulma.min.css">
   <link rel="stylesheet" href="./static/css/index.css">
-  <link rel="stylesheet" href="./static/css/site.css?v=20261205a">
+  <link rel="stylesheet" href="./static/css/site.css?v=20261207d">
 
   <script defer src="./static/js/samples.js?v=20261201b"></script>
   <script defer src="./static/js/picks.js?v=20261201b"></script>
   <script defer src="./static/js/video_samples.js?v=20261201b"></script>
   <script defer src="./static/js/index.js?v=20261206a"></script>
   <script defer src="./static/viz/viz_data.js?v=20261204e"></script>
-  <script defer src="./static/js/spectro_viz.js?v=20261204d"></script>
+  <script defer src="./static/js/spectro_viz.js?v=20261207a"></script>
   <script defer src="./static/viz/viz_w1.js?v=20261204a"></script>
   <script defer src="./static/js/spectro_w1.js?v=20261205a"></script>
   <script defer src="./static/viz/method_climber.js?v=20261204a"></script>
@@ -310,10 +310,12 @@
       <div class="w2-main">
         <div>
           <div class="chips" id="w2-chips"></div>
-          <div class="w2-left">
-            <div><img id="w2-img" alt="selected example image, generated with Spectral Tracing"><details class="prompt-toggle"><summary>Prompt</summary><div class="prompt" id="w2-prompt"></div></details></div>
-            <div><canvas id="w2-spec"></canvas></div>
+          <div class="w2-pair">
+            <figure><div class="w2-cap" id="w2-cap-b"></div><img id="w2-img-b" alt=""></figure>
+            <figure><div class="w2-cap" id="w2-cap-o"></div><img id="w2-img" alt="selected example image, generated with Spectral Tracing"></figure>
           </div>
+          <details class="prompt-toggle"><summary>Prompt</summary><div class="prompt" id="w2-prompt"></div></details>
+          <canvas id="w2-spec"></canvas>
         </div>
         <div>
           <div class="side-title">Estimated compute on this image (% of full res)</div>
@@ -324,8 +326,9 @@
       </div>
       <div class="readout" id="w2-read" style="margin-top:0.6rem;"></div>
       <div class="hint" id="w2-count"></div>
-      <div class="hint">Click a thumbnail or a ring to pick an image. Click a method to compare it with ours (black). The gray
-        hatched area is the compute that a method with the same 50 steps spends above ours.</div>
+      <div class="hint">Click a thumbnail or a ring to pick an image. Click a method to see its image next to ours (same
+        prompt and initial noise) and its compute against ours (black). The gray hatched area is the compute that a method
+        with the same 50 steps spends above ours.</div>
     </div>
   </div>
 </section>

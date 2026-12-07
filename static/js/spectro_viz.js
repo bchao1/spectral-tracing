@@ -110,6 +110,9 @@
     const S = V.samples, B = V.baselines, CL = V.cloud;
     const thumbs = document.getElementById("w2-thumbs"), chips = document.getElementById("w2-chips");
     const img = document.getElementById("w2-img"), prm = document.getElementById("w2-prompt");
+    const imgB = document.getElementById("w2-img-b"), capB = document.getElementById("w2-cap-b");
+    const capO = document.getElementById("w2-cap-o");
+    const ARM = { "Full res": "fullres", "SPEED-2": "speed2", "Bottleneck": "bottleneck", "RALU": "ralu" };
     const cvSpec = document.getElementById("w2-spec"), cvBars = document.getElementById("w2-bars");
     const cvSc = document.getElementById("w2-scatter"), read = document.getElementById("w2-read");
     const cnt = document.getElementById("w2-count");
@@ -140,8 +143,7 @@
     const SY = 7, SB = 36;
     function layout() {
       const two = getComputedStyle(cvSpec.closest(".w2-main")).gridTemplateColumns.split(" ").length > 1;
-      const imH = img.clientWidth;
-      LS = setup(cvSpec, 1.0, 200, two && imH > 50 ? imH + SY + SB : 0);
+      LS = setup(cvSpec, two ? 0.34 : 0.6, 190);
       LS.sx = 40; LS.sy = SY; LS.sw = LS.w - LS.sx - 6; LS.sh = LS.h - LS.sy - SB;
       if (!two) { LB = setup(cvBars, 0.42, 130); LC = setup(cvSc, 0.62, 170); return; }
       const right = cvBars.parentElement, top = chips.getBoundingClientRect().top;
@@ -243,7 +245,15 @@
       const s = S[si];
       [...thumbs.children].forEach((b, i) => b.classList.toggle("on", i === si));
       [...chips.children].forEach((c, i) => c.classList.toggle("on", i === bi));
-      img.src = `static/viz/samples/${s.id}.jpg`;
+      const b0 = B[bi];
+      img.src = `static/viz/compare/${s.id}_ours.jpg`;
+      imgB.src = `static/viz/compare/${s.id}_${ARM[b0.name]}.jpg`;
+      imgB.alt = `the same prompt and seed, generated with ${b0.name}`;
+      imgB.parentElement.style.setProperty("--c", b0.color);
+      const bs = CL.base[b0.name];
+      capB.innerHTML = b0.name === "Full res" ? "<b>Full res</b> (reference)" :
+        `<b>${b0.name}</b> (default) · ${x1(bs)} faster`;
+      capO.innerHTML = `<b>Spectral Tracing (ours)</b> · ${x1(sp(s))} faster`;
       prm.textContent = `“${s.prompt}”`;
       drawSpec(s); drawBars(s); drawScatter(s);
       const ours = meanCompute(s.ours), b = B[bi], ratio = b.compute / ours;
@@ -266,6 +276,7 @@
 
     layout(); draw();
     new ResizeObserver(() => { layout(); draw(); }).observe(cvSpec.parentElement);
+    img.addEventListener("load", () => { layout(); draw(); }, { once: true });
     if (document.fonts) document.fonts.ready.then(() => { layout(); draw(); });
   })();
 })();

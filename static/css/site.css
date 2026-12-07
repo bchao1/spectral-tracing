@@ -104,8 +104,6 @@ body { background: #fff; }
 .thumbs button:hover { opacity: 1; }
 .detail-axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: #777; margin: 0 2px; }
 .w2-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; margin-top: 12px; }
-.w2-left { display: grid; grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: 10px; align-items: start; }
-.w2-left img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 0.6rem; }
 .chips button { border: 1.5px solid var(--c); color: var(--c); background: #fff; border-radius: 999px; padding: 0.15rem 0.75rem;
   font-size: 0.85rem; cursor: pointer; }
@@ -115,17 +113,23 @@ body { background: #fff; }
 @media (max-width: 800px) {
   .w2-main { grid-template-columns: 1fr; }
 }
-@media (max-width: 560px) {
-  .w2-left { grid-template-columns: 1fr; }
-  .w2-left img { max-width: 220px; }
-}
 .chips button, .thumbs button { font-family: inherit; }
 .prompt-toggle { margin-top: 0.4rem; }
 .prompt-toggle > summary { cursor: pointer; color: #3273dc; font-size: 0.85rem; width: fit-content; }
 .prompt-toggle.has-text-centered > summary { margin: 0 auto; }
 .prompt-toggle > summary:hover { text-decoration: underline; }
 .prompt-toggle .pair-prompt { margin-top: 0.3rem; }
-#w2 .w2-left img { margin-top: 7px; }
+.w2-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.w2-pair { align-items: end; }   
+.w2-pair figure { margin: 0; }
+.w2-pair img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; display: block;
+  border: 3px solid var(--c, #111); background: #eee; }
+.w2-cap { font-size: 0.88rem; color: var(--c, #111); margin-bottom: 0.25rem; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.w2-cap b { font-weight: 700; }
+@media (max-width: 560px) { .w2-cap { font-size: 0.75rem; white-space: normal; } }
+#w2 .prompt-toggle { margin: 0.3rem 0 0.2rem; }
+#w2 .w2-main { align-items: start; }   
 .section h4.title.subsub { margin-top: 1.6rem; margin-bottom: 0.6rem; text-align: left; font-style: italic; font-weight: 500; }
 .w1-steps { margin-top: 0.4rem !important; }
 .w1-steps li { margin-bottom: 0.25rem; text-align: justify; }
